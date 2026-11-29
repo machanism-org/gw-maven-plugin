@@ -336,7 +336,7 @@ public abstract class AbstractActMojo extends AbstractGWMojo {
 						actValue = readText("Act");
 						if (Strings.CS.equals(actValue.toLowerCase().trim(),
 								AIFileProcessor.EXIT_SPECIAL_PROMPT_COMMAND)) {
-							throw new EndTaskException("Operation cancelled by user.");
+							throw new EndTaskException();
 						}
 					}
 					userProperties.setProperty(GWConstants.ACT_PROP_NAME, actValue);
