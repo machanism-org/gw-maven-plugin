@@ -11,7 +11,7 @@ Create the `Function Tolls` page:
 
 The GW Maven Plugin exposes function tools for discovering Java classes in the current Maven project and for inspecting the reflective structure of a selected class. `ClassFunctionalTools` registers the tools, while `ClassInfoHolder` builds and searches the project-aware classpath used by them.
 
-The tools are intended for AI-assisted workflows that need to discover implementation classes, inspect an API, or determine whether a class comes from project output or a Maven dependency. A project's classpath scan is initialized on the first request that needs it; results can become stale after source or build configuration changes.
+Use these tools to discover implementation classes, inspect a class's declared API, or check its available origin metadata. Register the Maven project with `ClassFunctionalTools` before calling either tool. The holder initializes its classpath data lazily on the first class-related request and reuses that data; after changing compiled output, dependencies, or classpath configuration, register the project again with `scanProjectClasses(MavenProject)` to refresh it.
 
 ## `find_class`
 
@@ -36,7 +36,7 @@ Finds fully qualified Java class names whose **simple (short) names** match a Ja
 
 ### Result and errors
 
-On success, the result is a list of fully qualified class_name strings. If there are no matches, the tool raises `IllegalArgumentException` with `Class not found.`. If more than 10 classes match, it raises `IllegalArgumentException` and reports the count and the maximum; narrow the pattern and try again. If `project-dir` has not been registered, it raises `IllegalArgumentException` with `The project does not have classInfoProjectMap.`. An invalid regular expression may also fail with the regular-expression compilation error.
+On success, the result is a list of fully qualified class names. If there are no matches, the tool raises `IllegalArgumentException` with `Class not found.`. If more than 10 classes match, it raises `IllegalArgumentException` and reports the count and maximum; narrow the pattern and try again. If `project-dir` has not been registered, it raises `IllegalArgumentException` with `The project does not have classInfoProjectMap.`. An invalid regular expression also fails with a regular-expression syntax error.
 
 ### Example
 
@@ -105,7 +105,7 @@ A missing class causes `ClassNotFoundException`. An unregistered `project-dir` c
 
 ### `ClassFunctionalTools`
 
-`ClassFunctionalTools` implements `FunctionTools` and exposes the two callable operations. It maintains a map from Maven project base directories to `ClassInfoHolder` instances. A project can be registered through the constructor or `scanProjectClasses(MavenProject)`. Each tool call uses `project-dir` to select the corresponding holder, extracts the requested class_name value, and either returns the result or reports an error.
+`ClassFunctionalTools` implements `FunctionTools` and exposes the two callable operations. It maintains a map from Maven project base directories to `ClassInfoHolder` instances. A project can be registered through the constructor or `scanProjectClasses(MavenProject)`; calling the latter again for the same base directory replaces its holder and refreshes subsequent requests. Each tool call uses `project-dir` to select the corresponding holder, reads the requested `class_name`, and returns the result or reports an error.
 
 ### `ClassInfoHolder`
 
@@ -122,8 +122,9 @@ For origin metadata, the holder scans the main output directory and resolved Mav
 
 ## Important limitations
 
-- Both tools require a project to have been registered with `ClassFunctionalTools`.
+- Both tools require a project to have been registered with `ClassFunctionalTools`; `project-dir` must identify that registered project's base directory.
 - `find_class` initializes (and then searches) a cached classpath scan and matches only simple names.
+- Cached classpath and origin data are not refreshed automatically; register the project again after changing its compiled output, dependencies, or classpath configuration.
 - `get_class_info` requires a fully qualified name and uses Java class loading; unavailable or unloadable classes cannot be inspected.
 - Fields and methods are filtered to exclude private members; constructors are not filtered.
 - Interfaces listed are direct interfaces, and the superclass listed is the direct superclass rather than the complete hierarchy.

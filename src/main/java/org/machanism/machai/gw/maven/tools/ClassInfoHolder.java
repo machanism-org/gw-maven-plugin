@@ -77,8 +77,8 @@ public class ClassInfoHolder {
 	private MavenProject project;
 
 	/**
-	 * Creates a holder for the supplied Maven project and eagerly initializes class
-	 * discovery metadata.
+	 * Creates a holder for the supplied Maven project. Class discovery metadata is
+	 * initialized lazily when it is first requested.
 	 *
 	 * @param project the Maven project whose classpath and artifacts are inspected
 	 */
@@ -185,7 +185,8 @@ public class ClassInfoHolder {
 	 * @param path the directory or jar file to scan
 	 * @param id   the dependency coordinates associated with the path, or
 	 *             {@code null} for project output classes
-	 * @throws IOException if the path cannot be read
+	 * @throws IOException if reading the directory or jar fails; a missing path is
+	 *                     ignored
 	 */
 	public void scanClassesByPath(String path, String id) throws IOException {
 		try {

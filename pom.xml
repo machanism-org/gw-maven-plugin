@@ -18,12 +18,13 @@
 	<!-- @guidance: Summarize the `src/site/markdown/index.md` introduction
 	section and put this conten to the `description` tag.  -->
 	<description>
-		The GW Maven Plugin is the primary Maven adapter for Machai Ghostwriter,
-		enabling guided, AI-assisted processing of source code, tests,
-		documentation, site content, configuration, and other project files.
-		Its guidance and act goals help teams maintain and transform project
-		content within Maven workflows, with support for project-wide and
-		per-module execution.
+		The GW Maven Plugin is the primary Maven adapter for the Machai Ghostwriter
+		application, bringing guided, AI-assisted file processing into Maven
+		workflows. Its guidance and act goals process source code, tests,
+		documentation, site content, configuration, and other project files,
+		using embedded guidance or named acts and prompts. The plugin supplies
+		Maven project and module context, resolves provider configuration, and
+		coordinates project-wide or per-module processing by Ghostwriter.
 	</description>
 
 	<properties>

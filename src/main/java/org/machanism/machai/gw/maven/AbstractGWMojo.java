@@ -72,7 +72,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>
  * Literal closing Javadoc delimiters in documentation must be written as
- * {@code *&#47;}.
+ * *&#47;.
  * </p>
  *
  * @since 1.1.2
@@ -190,11 +190,11 @@ public abstract class AbstractGWMojo extends AbstractMojo {
 	 * </p>
 	 *
 	 * @return a configurator containing the resolved workflow properties
-	 * @throws IOException
-	 * @throws MojoExecutionException if a specified configuration file cannot be
-	 *                                loaded, Maven settings are unavailable for a
-	 *                                configured server id, or that server cannot be
-	 *                                found
+	 * @throws IOException if the explicitly configured configuration file cannot be
+	 *                     loaded
+	 * @throws IllegalArgumentException if a server id is configured but Maven
+	 *                                  settings are unavailable or contain no
+	 *                                  matching server
 	 */
 	protected PropertiesConfigurator getConfiguration() throws IOException {
 

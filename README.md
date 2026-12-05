@@ -42,14 +42,14 @@ It provides four execution modes:
 
 - **Project-wide guidance processing** scans a project hierarchy for embedded guidance comments and coordinates changes across modules.
 - **Per-module guidance processing** processes each module independently in Maven's dependency-driven reactor order.
-- **Project-wide act processing** applies a named act or direct prompt across the project hierarchy.
+- **Project-wide act processing** applies a named act or direct prompt across the project hierarchy, processing submodules before parent modules.
 - **Per-module act processing** applies the act separately to each module while Maven retains responsibility for scheduling.
 
 Project-wide goals can pass Maven's parallel-build concurrency to Ghostwriter. Java metadata support builds project-aware class indexes and exposes class discovery and metadata from project sources and resolved dependencies to AI workflows. The processors can work with source, test, documentation, site, configuration, act-definition, and other relevant files selected by the scan settings.
 
 ### Project Structure
 
-The component architecture places the plugin between Apache Maven and the Ghostwriter processor libraries. Maven invokes aggregator or per-module goals and supplies project, reactor, settings, dependency, concurrency, and interactive-input context. Shared Maven goal support combines those values with provider settings and scan options, while the guidance and act implementations configure their respective processors.
+The component architecture places the plugin between Apache Maven and the Ghostwriter processor libraries. Maven invokes aggregator or per-module goals and supplies project, reactor, settings, dependency, concurrency, and interactive-input context. Aggregator act processing traverses submodules before parent modules; per-module goals leave dependency-ordered scheduling to Maven's reactor. Shared Maven goal support combines Maven context with provider settings and scan options, while the guidance and act implementations configure their respective processors.
 
 Ghostwriter processors detect the effective project layout, combine configuration sources, scan and update selected project content, request AI processing from the configured provider, and record usage statistics. Java class tools provide project and dependency metadata to the processors. Maven settings provide credentials and provider configuration, and the Maven prompter supplies act input when interactive configuration is enabled.
 

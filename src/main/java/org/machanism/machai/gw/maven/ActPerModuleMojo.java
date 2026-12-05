@@ -4,7 +4,6 @@ package org.machanism.machai.gw.maven;
 import java.io.IOException;
 
 import org.apache.maven.plugin.MojoExecutionException;
-import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.machanism.machai.gw.processor.ActProcessor;
@@ -81,8 +80,6 @@ public class ActPerModuleMojo extends AbstractActPerModuleMojo {
 	 *
 	 * @throws MojoExecutionException if the action cannot be executed because of
 	 *         an unrecoverable execution error
-	 * @throws MojoFailureException if the action completes with a reported
-	 *         failure
 	 */
 	@Override
 	public void execute() throws MojoExecutionException {

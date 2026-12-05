@@ -3,79 +3,83 @@
  * Provides the Maven-plugin integration layer for Machai Ghostwriter.
  *
  * <p>This package adapts Maven goal execution to Ghostwriter's guidance and act
- * processors. It binds Maven parameters and execution context, resolves provider
- * configuration from properties files and Maven {@code settings.xml}, selects
- * the project paths to process, and supplies Maven project metadata to the
- * processor layer. The package is intentionally an integration boundary: Maven
- * lifecycle concerns remain here, while file traversal and workflow execution
- * remain in the Ghostwriter processor packages.</p>
+ * processors. Its mojos bind Maven parameters and execution context, resolve
+ * provider configuration and credentials, select project paths, and supply
+ * Maven project metadata to the processor layer. Maven lifecycle integration
+ * stays in this package; file traversal and workflow execution are delegated to
+ * Ghostwriter's processor packages.</p>
  *
- * <h2>Goal architecture</h2>
- * <p>{@link AbstractGWMojo} contains the shared configuration and scanning
- * infrastructure. It accepts the model, path, instructions, excludes, server,
- * settings, project, session, and configuration-file inputs; loads the selected
- * properties file; optionally merges credentials and XML children from the
- * selected Maven settings server; and finally applies explicit plugin
- * parameters. Consequently, values supplied through {@code params} take
- * precedence over values loaded earlier. It also registers
- * {@code ClassFunctionalTools} when Maven supplies project context.</p>
+ * <h2>Shared configuration and tools</h2>
+ * <p>{@link AbstractGWMojo} is the base for all goals in this package. It
+ * provides the shared scan inputs, Maven project and session context, settings
+ * server lookup, configuration loading, exclusion handling, and document-scan
+ * support. It loads the configured properties file, when available, then merges
+ * credentials and custom XML children from the selected Maven
+ * {@code settings.xml} server, and finally applies entries supplied through
+ * {@code params}. Values from later sources override earlier values. If Maven
+ * project context is available, the goals also register
+ * {@code ClassFunctionalTools}, which makes project class metadata available to
+ * the processor.</p>
  *
- * <p>{@link GWMojo} and {@link GWPerModuleMojo} create
- * {@code GuidanceProcessor} instances to find files containing Ghostwriter
- * guidance comments and execute the associated workflows. The aggregator goal
- * coordinates recursive project traversal itself, whereas the per-module goal
- * disables nested processor traversal and lets Maven invoke the goal for each
- * reactor module.</p>
+ * <p>{@link AbstractActMojo} extends this shared base for explicit acts. It
+ * resolves an inline prompt or reusable act name, supports interactive
+ * multi-line input, applies an optional acts-definition location, and delegates
+ * execution to {@code ActProcessor}. Its reactor-aware subclass,
+ * {@link AbstractActPerModuleMojo}, limits execution to the current module.</p>
  *
- * <p>{@link AbstractActMojo} extends the shared infrastructure for explicit
- * acts. It resolves an inline prompt or reusable act name, supports interactive
- * multi-line input, applies the optional acts location, and delegates execution
- * to {@code ActProcessor}. {@link ActMojo} exposes the aggregator
- * {@code gw:act} goal. {@link AbstractActPerModuleMojo} provides the
- * reactor-aware act behavior used by {@link ActPerModuleMojo}; that variant also
- * suppresses nested module processing because Maven schedules the individual
- * module executions.</p>
- *
- * <h2>Execution models</h2>
+ * <h2>Goals and execution models</h2>
  * <dl>
- * <dt>{@code gw:gw} and {@code gw:act}</dt>
- * <dd>Thread-safe aggregator goals that can be invoked for a project tree and
- * do not require a {@code pom.xml}. Ghostwriter performs recursive traversal in
- * reverse project order, processing child modules before their parents. When a
- * Maven build is parallel, the aggregator processor coordinates its configured
- * worker threads.</dd>
- * <dt>{@code gw:gw-per-module} and {@code gw:act-per-module}</dt>
+ * <dt>{@link GWMojo} ({@code gw:gw}) and {@link ActMojo} ({@code gw:act})</dt>
+ * <dd>Thread-safe aggregator goals that can run without a {@code pom.xml} and
+ * coordinate recursive project traversal through Ghostwriter. Child modules
+ * are processed before their parents. During parallel Maven execution,
+ * Ghostwriter coordinates its configured workers rather than having Maven
+ * schedule a separate execution for each module.</dd>
+ * <dt>{@link GWPerModuleMojo} ({@code gw:gw-per-module}) and
+ * {@link ActPerModuleMojo} ({@code gw:act-per-module})</dt>
  * <dd>Thread-safe, non-aggregator goals that require a Maven project. Maven
- * invokes them for eligible reactor modules according to the reactor dependency
- * order, and each goal processes its current module without recursively entering
- * child modules.</dd>
+ * invokes these goals for eligible reactor modules according to its dependency
+ * order. Each invocation processes the current module without recursively
+ * processing child modules.</dd>
  * </dl>
  *
- * <h2>Configuration</h2>
- * <p>The shared goals support the Ghostwriter properties represented by
- * {@code gw.model}, {@code gw.path}, {@code gw.instructions},
- * {@code gw.excludes}, {@code genai.serverId}, and {@code gw.config}. Act goals
- * additionally support {@code gw.act} and {@code gw.acts}. A server identifier
- * selects a matching Maven {@code settings.xml} server; its username, password,
- * and custom XML child values are copied into the processor configuration. If
- * no server identifier is supplied, the configured properties file is used, or
- * the default Ghostwriter configuration is attempted. Plugin {@code params}
- * are applied last.</p>
+ * <h2>Parameters</h2>
+ * <p>The guidance and act goals inherit common inputs from
+ * {@link AbstractGWMojo}. The configurable workflow properties are
+ * {@code gw.model} (provider/model identifier), {@code gw.path} (scan path),
+ * {@code gw.instructions} (additional instructions), {@code gw.excludes}
+ * (excluded paths or patterns), {@code genai.serverId} (Maven settings server
+ * identifier), {@code gw.config} (optional properties file), and
+ * {@code params} (additional configuration entries). Maven context inputs
+ * include {@code basedir}, {@code project}, {@code session}, and
+ * {@code settings}; these are normally supplied by Maven. The act goals also
+ * accept {@code gw.act} for prompt text or a reusable act name and
+ * {@code gw.acts} for the optional act-definition location.
+ *
+ * <p>A configured server identifier selects a matching Maven
+ * {@code settings.xml} server. Its non-blank username and password, along with
+ * custom XML child values, are merged into the workflow configuration. If no
+ * server is selected, the configured properties file is used, or the default
+ * Ghostwriter configuration is attempted. Explicit {@code params} entries are
+ * applied after those sources. The scan path defaults to the execution root
+ * for the aggregator guidance goal and to the current module base directory for
+ * the per-module guidance goal; act goals use their configured module base
+ * directory when no path override is supplied.</p>
  *
  * <h2>Usage examples</h2>
  * <pre>{@code
- * # Scan guidance-bearing files in the main source tree.
+ * // Scan guidance-bearing files in the main source tree.
  * mvn gw:gw -Dgw.path=src/main/java -Dgw.instructions=docs/guidance.md
  *
- * # Execute an inline act or a reusable act definition.
+ * // Run an inline act or select a reusable act definition.
  * mvn gw:act -Dgw.act="Add missing public API Javadocs"
  * mvn -T 4 gw:act -Dgw.acts=acts -Dgw.act=review
  *
- * # Let Maven invoke a goal for each selected reactor module.
+ * // Let Maven invoke a goal for each selected reactor module.
  * mvn gw:gw-per-module -Dgw.path=src/main/java
  * mvn gw:act-per-module -Dgw.act=review
  *
- * # Resolve provider credentials from settings.xml.
+ * // Resolve provider credentials from settings.xml.
  * mvn gw:gw -Dgenai.serverId=my-ai-provider
  * }</pre>
  *

@@ -40,7 +40,7 @@ public abstract class AbstractActPerModuleMojo extends AbstractActMojo {
 	 *
 	 * @param actPrompt prompt supplied directly for the act, or {@code null} to load
 	 *                  the configured prompt
-	 * @throws IOException 
+	 * @throws IOException if configuration or document scanning fails
 	 * @throws MojoExecutionException if configuration, prompting, or processing
 	 *                                fails
 	 * @throws ProcessTerminationException if processing requests termination with a

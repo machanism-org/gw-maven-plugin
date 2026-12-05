@@ -13,7 +13,6 @@ import javax.inject.Inject;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.maven.model.Model;
-import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.components.interactivity.Prompter;
@@ -147,9 +146,10 @@ public abstract class AbstractActMojo extends AbstractGWMojo {
 	 *
 	 * @param actPrompt configured act prompt, or {@code null} to resolve one from
 	 *                  Maven properties, configuration, or interactive input
-	 * @throws IOException
+	 * @throws IOException if configuration or project-document processing fails
 	 * @throws ProcessTerminationException if processing requests abnormal
 	 *                                     termination with a non-zero exit code
+	 * @throws EndTaskException if the user requests that the interactive task end
 	 */
 	public void performAct(String actPrompt) throws IOException {
 		PropertiesConfigurator configuration = getConfiguration();
@@ -266,16 +266,12 @@ public abstract class AbstractActMojo extends AbstractGWMojo {
 	}
 
 	/**
-	 * Applies runtime configuration to the supplied act processor and starts
-	 * document scanning. Usage statistics are initialized before configuration and
-	 * logged even when scanning fails.
+	 * Applies acts-location and exclude configuration to the supplied processor,
+	 * resolves the act prompt, and starts document scanning when an act is available.
 	 *
 	 * @param actProcessor the act processor to configure and execute
 	 * @param actPrompt    configured act prompt, or {@code null} to resolve one
-	 * @throws MojoExecutionException if scanning fails because of I/O errors;
-	 *                                prompt failures are propagated by invoked
-	 *                                configuration methods
-	 * @throws IOException
+	 * @throws IOException if document scanning fails because of an I/O error
 	 */
 	protected void process(ActProcessor actProcessor, String actPrompt) throws IOException {
 		String actsLocation = this.acts;
@@ -298,9 +294,9 @@ public abstract class AbstractActMojo extends AbstractGWMojo {
 	 * available.
 	 *
 	 * @param actProcessor the act processor that receives the resolved act
-	 * @param prompt       configured act prompt, or {@code null} to resolve one
-	 * @throws MojoExecutionException if interactive prompt collection fails
-	 * @throws IOException            if document scanning fails
+	 * @param savedAct     configured act prompt, or {@code null} to resolve one
+	 * @throws IOException if document scanning fails
+	 * @throws IllegalArgumentException if reading the interactive act prompt fails
 	 */
 	public void configureAndScan(ActProcessor actProcessor, String savedAct) throws IOException {
 		if (savedAct == null) {
@@ -323,7 +319,8 @@ public abstract class AbstractActMojo extends AbstractGWMojo {
 	 *
 	 * @param conf configuration used to look up a non-interactive act value before
 	 *             prompting
-	 * @throws MojoExecutionException if interactive prompt collection fails
+	 * @throws IllegalArgumentException if reading the interactive act prompt fails
+	 * @throws EndTaskException if the user enters the command to end the task
 	 */
 	protected void applyActPrompt(Configurator conf) {
 		synchronized (MONITOR) {
