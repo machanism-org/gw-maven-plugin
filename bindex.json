@@ -5,7 +5,7 @@
   "version": "1.5.0",
   "location": {
     "repositoryType": "Maven",
-    "repositoryUrl": "https://central.sonatype.com/artifact/org.machanism.machai/gw-maven-plugin",
+    "repositoryUrl": "https://repo.maven.apache.org/maven2/",
     "coordinates": {
       "group": "org.machanism.machai",
       "artifactId": "gw-maven-plugin",
@@ -13,7 +13,7 @@
       "extension": "jar"
     }
   },
-  "description": "GW Maven Plugin is a Java Maven plugin that integrates Maven builds with Machai Ghostwriter for AI-assisted guided file processing and act execution. It provides project-wide and per-module Maven goals for scanning source, test, documentation, site, configuration, and other project files for embedded guidance, or applying a named act or prompt. The adapter resolves Maven project, module, reactor, settings, classpath, and concurrency context; configures provider/model settings; supports selection and exclusion of paths; and can obtain credentials from Maven settings. Java functional tools discover classes by simple-name regular expression and return reflective structure and source, classpath, and Maven artifact origin metadata. Typical uses include maintaining API documentation, analyzing project structure, performing repeatable guided changes, and automating AI processing inside Maven workflows.",
+  "description": "GW Maven Plugin is the primary Maven adapter for Machai Ghostwriter and the Guided File Processing pattern. Its ready-to-use gw and act goals integrate AI-assisted analysis, maintenance and transformation of source code, tests, documentation, site content, configuration and other project files into Maven workflows. Guidance mode scans embedded @guidance comments; act mode executes reusable named acts, an act followed by additional prompt text, or a direct prompt beginning with >. Aggregator goals coordinate project-wide module traversal and pass Maven parallel-build concurrency to Ghostwriter; act processes submodules before parents and explicitly supports directories without pom.xml. The gw-per-module and act-per-module goals instead require Maven projects and leave dependency-ordered scheduling to the reactor. The adapter resolves project layout, models, instructions, paths, exclusions, credentials and configuration, while Ghostwriter processors perform the actual AI work. Properties-file configuration is merged with a selected Maven settings.xml server and then plugin params. Java tools optionally discover classes by simple-name regular expression and inspect declared members, annotations, source paths and dependency origin using a lazily cached compile classpath and output directories. Compile output must already exist for useful class inspection. Typical scenarios are repeatable API documentation maintenance, project analysis and prompt-driven transformations in developer builds and unattended automation. Java 8 is the module compilation target, not a verified functional minimum for Maven, Ghostwriter and provider dependencies; use a compatible supported JDK and configured provider.",
   "authors": [
     {
       "name": "Viktor Tovstyi",
@@ -36,10 +36,6 @@
       {
         "name": "Java",
         "version": "8"
-      },
-      {
-        "name": "XML",
-        "version": "1.0"
       }
     ],
     "layers": [
@@ -54,7 +50,10 @@
       "Named act or prompt-driven project transformations",
       "Multi-module Maven projects and reactor builds",
       "Java class discovery and reflective API inspection",
-      "Provider configuration using Maven settings.xml"
+      "Provider configuration using Maven settings.xml",
+      "Unattended act execution with an explicitly supplied gw.act",
+      "Selective processing of source, tests, Markdown documentation, site content and configuration",
+      "Maven concurrency coordinated by Ghostwriter aggregator goals or dependency-ordered per-module reactor goals"
     ],
     "targetEnvironment": [
       "Java"
@@ -78,8 +77,8 @@
       "description": "Creates class-discovery functional tools and registers the supplied Maven project for subsequent searches and reflective class inspections.",
       "examples": [
         {
-          "snippet": "org.apache.maven.project.MavenProject project = obtainMavenProjectFromMavenContext();\norg.machanism.machai.gw.maven.tools.ClassFunctionalTools tools = new org.machanism.machai.gw.maven.tools.ClassFunctionalTools(project);",
-          "description": "Initialize the class tooling from the active Maven project. The helper represents the Maven project context available to a plugin integration; the registered project base directory is used to identify the project during tool calls."
+          "snippet": "org.machanism.machai.gw.maven.tools.ClassFunctionalTools tools = new org.machanism.machai.gw.maven.tools.ClassFunctionalTools(project);",
+          "description": "Within a Maven plugin integration, use the active org.apache.maven.project.MavenProject variable project supplied by Maven. Compile the project first. Construction registers its base directory; the classpath scan is initialized lazily on the first lookup."
         }
       ]
     },
@@ -205,6 +204,32 @@
       ]
     }
   ],
+  "customizations": [
+    {
+      "name": "Scan selection and additional instructions",
+      "package": "org.machanism.machai.gw.maven",
+      "type": "Maven plugin configuration",
+      "description": "Use path (gw.path), instructions (gw.instructions) and excludes (gw.excludes) to focus processing on selected files, directories or supported patterns. The declared parameter is path, not paths. Use Maven -T for aggregator concurrency rather than an undeclared threads plugin parameter.",
+      "examples": [
+        {
+          "snippet": "mvn org.machanism.machai:gw-maven-plugin:1.5.0:act -Dgw.act=\">Improve documentation clarity\" -Dgw.path=src/site/markdown -Dgw.excludes=target",
+          "description": "After configuring the provider, invoke a prompt-only act on project-relative Markdown documentation and review changes before committing."
+        }
+      ]
+    },
+    {
+      "name": "Provider configuration and precedence",
+      "package": "org.machanism.machai.gw.maven",
+      "type": "configuration property",
+      "description": "Select a properties file with gw.config, credentials and server configuration with genai.serverId, and provider/model with model or gw.model. Configuration loads the explicit or default Ghostwriter properties file, merges the selected Maven server, then merges plugin params. Model and exclusion values from effective configuration take precedence over mojo values; act path overrides remain explicit. Provider-specific endpoints and authentication settings depend on the chosen provider."
+    },
+    {
+      "name": "Reusable act definition location",
+      "package": "org.machanism.machai.gw.maven",
+      "type": "configuration property",
+      "description": "gw.acts selects a project-relative directory or URL of reusable act definitions. gw.act accepts a named act with optional additional prompt text, or a prompt-only value prefixed with >. Always supply gw.act explicitly in unattended execution; gw.interactive is processor configuration and does not reliably suppress initial missing-act prompting."
+    }
+  ],
   "examples": [
     {
       "title": "Install, configure, and run guidance processing",
@@ -215,7 +240,9 @@
         "Add guidance comments to project files, run the command from the project root, review the changes and run the project's normal tests."
       ],
       "configuration": "pom.xml build/plugins entry:\n<plugin>\n  <groupId>org.machanism.machai</groupId>\n  <artifactId>gw-maven-plugin</artifactId>\n  <version>1.5.0</version>\n  <configuration>\n    <model>your-provider:model</model>\n    <serverId>my-ai-provider</serverId>\n  </configuration>\n</plugin>\n\nMaven settings.xml servers entry:\n<server>\n  <id>my-ai-provider</id>\n  <username>provider-user</username>\n  <password>provider-secret</password>\n</server>",
-      "command": "mvn org.machanism.machai:gw-maven-plugin:1.5.0:gw -Dgw.path=src/main/java -Dgw.excludes=target -Dgenai.serverId=my-ai-provider"
+      "guidance": "Add a comment appropriate to the file format, for example in Java: /* @guidance: Document this class's public API without changing its behavior. */",
+      "command": "mvn org.machanism.machai:gw-maven-plugin:1.5.0:gw -Dgw.path=src/main/java -Dgw.excludes=target -Dgenai.serverId=my-ai-provider",
+      "verification": "Review the generated diff, then run mvn verify. If Java introspection is needed, first run mvn test-compile. Use a JDK compatible with the entire resolved dependency and provider stack."
     },
     {
       "title": "Run a focused documentation act",
@@ -225,7 +252,17 @@
         "Restrict the scan to source or documentation files using gw.path and optionally configure gw.acts for local act definitions.",
         "Run the command and review generated changes before committing them."
       ],
-      "command": "mvn gw:act -Dgw.act=\">Document public API methods\" -Dgw.path=src/main/java -Dgenai.serverId=my-ai-provider"
+      "command": "mvn org.machanism.machai:gw-maven-plugin:1.5.0:act -Dgw.act=\">Document public API methods\" -Dgw.path=src/main/java -Dgenai.serverId=my-ai-provider"
+    },
+    {
+      "title": "Process documentation independently across reactor modules",
+      "steps": [
+        "Declare org.machanism.machai:gw-maven-plugin:1.5.0 in the parent pom.xml build/plugins so selected modules inherit the plugin configuration from the installation example.",
+        "Configure a usable provider model and settings.xml server as in the guidance installation example. Ensure each selected module has the documentation directory to be scanned.",
+        "Run the per-module act from the reactor root with an explicit prompt. Maven schedules modules by dependency order; the plugin avoids recursive processor traversal.",
+        "Review each module's changes, then run mvn verify. If using Maven -T for parallel scheduling, processor interaction is disabled for per-module act execution when concurrency exceeds one."
+      ],
+      "command": "mvn org.machanism.machai:gw-maven-plugin:1.5.0:act-per-module -Dgw.act=\">Improve the module documentation\" -Dgw.path=src/site/markdown -Dgenai.serverId=my-ai-provider"
     },
     {
       "title": "Discover and inspect a project class",
